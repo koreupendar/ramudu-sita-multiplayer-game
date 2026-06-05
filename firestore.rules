@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global safety net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Helper: Checks if the user is a member of the given guild
+    function isMember(guildId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/guilds/$(guildId)/members/$(request.auth.uid));
+    }
+
+    // Helper: Validates a core Guild document schema
+    function isValidGuild(data) {
+      return data.id is string && data.id.size() <= 100
+          && data.name is string && data.name.size() <= 120
+          && data.tag is string && data.tag.size() <= 10
+          && data.logo is string && data.logo.size() <= 10
+          && data.description is string && data.description.size() <= 1500
+          && data.code is string && data.code.size() <= 50
+          && data.isPublic is bool
+          && data.maxMembers is int
+          && data.points is int
+          && data.totalWins is int
+          && data.matchesPlayed is int
+          && data.rank is int
+          && data.winRate is int;
+    }
+
+    // Helper: Validates a Guild roster member profile
+    function isValidGuildMember(data) {
+      return data.id is string && data.id.size() <= 100
+          && data.name is string && data.name.size() <= 120
+          && data.role is string && (data.role == 'OWNER' || data.role == 'ADMIN' || data.role == 'MEMBER')
+          && data.isOnline is bool
+          && data.joinedAt is string
+          && data.level is int
+          && data.trophies is int;
+    }
+
+    // Helper: Validates a Chat dialog item
+    function isValidGuildChat(data) {
+      return data.id is string && data.id.size() <= 100
+          && data.senderName is string && data.senderName.size() <= 120
+          && data.message is string && data.message.size() <= 2000
+          && data.timestamp is string;
+    }
+
+    // Helper: Validates a Join Request
+    function isValidGuildJoinRequest(data) {
+      return data.id is string && data.id.size() <= 100
+          && data.name is string && data.name.size() <= 120
+          && data.level is int
+          && data.requestedAt is string && data.requestedAt.size() <= 200;
+    }
+
+    // Helper: Validates active Lobby match-lobby
+    function isValidGuildMatchLobby(data) {
+      return data.id is string && data.id.size() <= 120
+          && data.creatorId is string && data.creatorId.size() <= 120
+          && data.creatorName is string && data.creatorName.size() <= 120
+          && data.matchType is string && (data.matchType == 'INTERNAL' || data.matchType == 'TEAM_VS_TEAM' || data.matchType == 'FRIENDLY' || data.matchType == 'RANKED' || data.matchType == 'TOURNAMENT')
+          && data.status is string && (data.status == 'PENDING' || data.status == 'LAUNCHED')
+          && data.participants is list && data.participants.size() <= 30;
+    }
+
+    // Helper: Validates a PlayerProfile document
+    function isValidPlayerProfile(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.username is string && data.username.size() <= 100
+          && data.points is int
+          && data.gamesPlayed is int
+          && data.wins is int
+          && data.level is int;
+    }
+
+    // Helper: Validates a MatchRecord document
+    function isValidMatchRecord(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.hostName is string && data.hostName.size() <= 100
+          && data.roundsCount is int
+          && data.wasCorrect is bool
+          && data.timestamp is string;
+    }
+
+    // --- PLAYERS PROFILE COLLECTION ---
+    match /players/{playerId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(playerId) && playerId == request.auth.uid && isValidPlayerProfile(incoming());
+      allow update: if isSignedIn() && playerId == request.auth.uid && isValidPlayerProfile(incoming());
+      allow delete: if false;
+    }
+
+    // --- ARCHIVED GAME MATCHES COLLECTION ---
+    match /matches/{matchId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(matchId) && isValidMatchRecord(incoming());
+      allow update, delete: if false; // Historical records are immutable
+    }
+
+    // --- GUILDS COLLECTION ---
+    match /guilds/{guildId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(guildId) && isValidGuild(incoming()) && incoming().id == guildId;
+      allow update: if isSignedIn() && isValidGuild(incoming()) && (isMember(guildId) || incoming().isPublic == true);
+      allow delete: if isSignedIn() && isMember(guildId) && get(/databases/$(database)/documents/guilds/$(guildId)/members/$(request.auth.uid)).data.role == 'OWNER';
+
+      // --- GUILD ROSTER MEMBERS ---
+      match /members/{memberId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(memberId) && isValidGuildMember(incoming()) && incoming().id == memberId;
+        allow update, delete: if isSignedIn() && (memberId == request.auth.uid || isMember(guildId));
+      }
+
+      // --- GUILD CHATS ---
+      match /chats/{chatId} {
+        allow read: if isSignedIn() && isMember(guildId);
+        allow create: if isSignedIn() && isValidId(chatId) && isValidGuildChat(incoming()) && isMember(guildId);
+        allow update, delete: if false; // Chats cannot be falsified post-facto
+      }
+
+      // --- GUILD REQUESTS ---
+      match /requests/{requestId} {
+        allow read: if isSignedIn() && isMember(guildId);
+        allow create: if isSignedIn() && isValidId(requestId) && isValidGuildJoinRequest(incoming()) && incoming().id == requestId && requestId == request.auth.uid;
+        allow delete: if isSignedIn() && (isMember(guildId) || requestId == request.auth.uid);
+      }
+
+      // --- GUILD LOBBIES ---
+      match /lobby/{document=**} {
+        allow read: if isSignedIn() && isMember(guildId);
+        allow write: if isSignedIn() && isMember(guildId) && isValidGuildMatchLobby(incoming());
+      }
+    }
+  }
+}

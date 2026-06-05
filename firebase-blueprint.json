@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Global stats and highscores for a registered player",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "UID of the player matching their Firebase Auth UID or random" },
+        "username": { "type": "string", "description": "Selected human display name" },
+        "points": { "type": "number", "description": "Highscore points accumulated collectively" },
+        "gamesPlayed": { "type": "number", "description": "Total complete matches played" },
+        "wins": { "type": "number", "description": "Wins recorded in matches" },
+        "level": { "type": "number", "description": "Dharma experience level computed from points" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "points", "gamesPlayed", "wins", "level"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Historical matches recorded in real-time on firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique match reference identifier" },
+        "hostName": { "type": "string", "description": "Display name of the game coordinator/host" },
+        "roundsCount": { "type": "number", "description": "Rounds contested in this session" },
+        "wasCorrect": { "type": "boolean", "description": "True if Rama successfully tracked Sita in the final guess" },
+        "scores": { "type": "object", "description": "Consolidated mapping of players and scores" },
+        "timestamp": { "type": "string", "description": "Calendar visual playing datetime" }
+      },
+      "required": ["id", "hostName", "roundsCount", "wasCorrect", "scores", "timestamp"]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "A game guild/team entity",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The primary unique ID of the guild document" },
+        "name": { "type": "string", "description": "Display name of the guild" },
+        "tag": { "type": "string", "description": "A 2 to 5 character guild visual shortcode tag" },
+        "logo": { "type": "string", "description": "The symbol or emoji representative of this team" },
+        "description": { "type": "string", "description": "A text mission statement or description" },
+        "code": { "type": "string", "description": "A unique search code used by users to find it" },
+        "isPublic": { "type": "boolean", "description": "Denotes whether players can instantly join or need permission" },
+        "maxMembers": { "type": "number", "description": "The maximum capacity of members of this guild" },
+        "points": { "type": "number", "description": "Total ranking points accumulated" },
+        "totalWins": { "type": "number", "description": "Total games won by members" },
+        "matchesPlayed": { "type": "number", "description": "Total matches played in lobbies" },
+        "rank": { "type": "number", "description": "Computed overall global rank" },
+        "winRate": { "type": "number", "description": "Calculated win rate percentage" },
+        "creatorId": { "type": "string", "description": "UID of the player who founded this guild" }
+      },
+      "required": ["id", "name", "tag", "logo", "description", "code", "isPublic", "maxMembers", "points", "totalWins", "matchesPlayed", "rank", "winRate"]
+    },
+    "GuildMember": {
+      "title": "GuildMember",
+      "description": "A player profile registered inside a guild's roster",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "UID of the player matching their Firebase Auth UID" },
+        "name": { "type": "string", "description": "Display display name in the roster" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MEMBER"], "description": "Guild rank tier" },
+        "isOnline": { "type": "boolean", "description": "Online footprint status" },
+        "joinedAt": { "type": "string", "description": "Display datetime of joining" },
+        "level": { "type": "number", "description": "Gaming level" },
+        "trophies": { "type": "number", "description": "Trophy count" }
+      },
+      "required": ["id", "name", "role", "isOnline", "joinedAt", "level", "trophies"]
+    },
+    "GuildChat": {
+      "title": "GuildChat",
+      "description": "A chat dialogue message posted to the team",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The random unique message document ID" },
+        "senderName": { "type": "string", "description": "Player current screen name" },
+        "senderRole": { "type": "string", "enum": ["OWNER", "ADMIN", "MEMBER"], "description": "The player rank in the guild" },
+        "message": { "type": "string", "description": "The message body" },
+        "timestamp": { "type": "string", "description": "Display friendly timestamp string" },
+        "isSystem": { "type": "boolean", "description": "True if the notification is a game-controlled feed item" },
+        "isInvite": { "type": "boolean", "description": "True if the chat bubble is a friendly battle invite" },
+        "inviteLobbyId": { "type": "string", "description": "Associated battle lobby ID if a match invite" },
+        "matchType": { "type": "string", "description": "Lobby match type" },
+        "emoji": { "type": "string", "description": "Single emoji shorthand reaction" }
+      },
+      "required": ["id", "senderName", "message", "timestamp"]
+    },
+    "GuildJoinRequest": {
+      "title": "GuildJoinRequest",
+      "description": "A player join request for a private guild",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The UID of the player requesting to join" },
+        "name": { "type": "string", "description": "The display name of the requesting player" },
+        "level": { "type": "number", "description": "The level of the requesting player" },
+        "requestedAt": { "type": "string", "description": "Friendly text time describing when they requested" }
+      },
+      "required": ["id", "name", "level", "requestedAt"]
+    },
+    "GuildMatchLobby": {
+      "title": "GuildMatchLobby",
+      "description": "The active real-time matchmaking or spar lobby within a guild",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for this lobby state" },
+        "creatorId": { "type": "string", "description": "UID of the player hosting this session" },
+        "creatorName": { "type": "string", "description": "Display name of the creator" },
+        "matchType": { "type": "string", "enum": ["INTERNAL", "TEAM_VS_TEAM", "FRIENDLY", "RANKED", "TOURNAMENT"], "description": "String categorization of match style" },
+        "status": { "type": "string", "enum": ["PENDING", "LAUNCHED"], "description": "Current interactive mode" },
+        "participants": {
+          "type": "array",
+          "description": "List of current users inside this matchmaking deck",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "isReady": { "type": "boolean" }
+            },
+            "required": ["id", "name", "isReady"]
+          }
+        }
+      },
+      "required": ["id", "creatorId", "creatorName", "matchType", "status", "participants"]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": "PlayerProfile",
+      "description": "Global user accounts, stats, and highscore records"
+    },
+    "/matches/{matchId}": {
+      "schema": "MatchRecord",
+      "description": "Historical matches recorded in real-time"
+    },
+    "/guilds/{guildId}": {
+      "schema": "Guild",
+      "description": "Global collection mapping created guilds"
+    },
+    "/guilds/{guildId}/members/{memberId}": {
+      "schema": "GuildMember",
+      "description": "Roster pool inside a guild"
+    },
+    "/guilds/{guildId}/chats/{chatId}": {
+      "schema": "GuildChat",
+      "description": "Live real-time chatting thread"
+    },
+    "/guilds/{guildId}/requests/{requestId}": {
+      "schema": "GuildJoinRequest",
+      "description": "Roster applications for private divisions"
+    },
+    "/guilds/{guildId}/lobby/state": {
+      "schema": "GuildMatchLobby",
+      "description": "Active synchronous lobby session"
+    }
+  }
+}

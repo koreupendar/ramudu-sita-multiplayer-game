@@ -1,0 +1,22 @@
+{
+  "short_name": "Ramudu Sita",
+  "name": "Ramudu Sita - Multiplayer",
+  "description": "An interactive digital Indian social deduction card game focusing on mental acuity, deduction, and facial algorithms.",
+  "start_url": "/",
+  "background_color": "#090d16",
+  "theme_color": "#f59e0b",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/color/192/ram-character.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://img.icons8.com/color/512/ram-character.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

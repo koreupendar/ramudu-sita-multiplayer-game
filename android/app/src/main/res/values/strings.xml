@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ramudu Sita</string>
+    <string name="title_activity_main">Ramudu Sita</string>
+    <string name="package_name">com.ramudusita.game</string>
+    <string name="custom_url_scheme">com.ramudusita.game</string>
+</resources>

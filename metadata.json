@@ -1,0 +1,6 @@
+{
+  "name": "Ramudu Sita Multiplayer Game",
+  "description": "An interactive mythology-themed social deduction card game based on traditional Ramudu Sita gameplay rules, complete with a comprehensive co-founder startup blueprint.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
